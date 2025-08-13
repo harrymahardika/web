@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Mobile Web NFC Dashboard</title>
+  <meta name="theme-color" content="#0f172a" />
+  <style>
+    :root {
+      --bg: #0b1220;
+      --panel: #0f172a;
+      --panel-2: #111827;
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --accent: #22d3ee;
+      --good: #22c55e;
+      --warn: #f59e0b;
+      --bad: #ef4444;
+      --border: #1f2937;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji"; }
+    header {
+      position: sticky; top: 0; z-index: 10;
+      background: linear-gradient(180deg, rgba(15,23,42,.95) 0%, rgba(15,23,42,.85) 100%);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+    }
+    .wrap { max-width: 960px; margin: 0 auto; padding: 16px; }
+    .row { display: grid; gap: 12px; }
+    @media (min-width: 640px){ .row-2 { grid-template-columns: repeat(2, 1fr);} }
+    @media (min-width: 960px){ .row-3 { grid-template-columns: repeat(3, 1fr);} }
+    .card { background: linear-gradient(180deg, var(--panel), var(--panel-2)); border:1px solid var(--border); border-radius:16px; padding:14px; box-shadow: 0 10px 30px rgba(0,0,0,0.25); }
+    .title { font-size: 20px; font-weight: 700; letter-spacing:.2px; }
+    .sub { color: var(--muted); font-size: 13px; }
+    .pill { display:inline-flex; align-items:center; gap:8px; border-radius:999px; padding:6px 10px; border:1px solid var(--border); background:#0b1327; font-size:12px; color:var(--muted) }
+    .pill.dot::before { content:""; width:8px; height:8px; border-radius:50%; background:var(--muted); display:inline-block }
+    .btn { appearance: none; border:1px solid var(--border); background:#0b1327; color:var(--text); padding:12px 14px; border-radius:12px; font-weight:600; cursor:pointer; transition: transform .04s ease, background .2s ease; }
+    .btn:active { transform: translateY(1px); }
+    .btn.primary { background: linear-gradient(90deg, #06b6d4, #22d3ee); color:#041016; border:none; }
+    .btn.good { background:#072414; border:1px solid #0a3c1f; }
+    .btn.warn { background:#2a1f06; border:1px solid #4a3507; }
+    .btn.bad  { background:#2a0a0a; border:1px solid #4a0f0f; }
+    .copy { font-size:12px; color:var(--muted); }
+    .grid { display:grid; grid-template-columns: 1fr; gap:10px }
+    @media (min-width: 640px){ .grid-2 { grid-template-columns: 1fr 1fr; } }
+    textarea, input, select { width:100%; padding:12px; border-radius:12px; background:#0b1327; border:1px solid var(--border); color:var(--text); outline:none; }
+    label { font-size:13px; color:var(--muted); margin-bottom:6px; display:block }
+    table { width:100%; border-collapse: collapse; }
+    th, td { text-align:left; padding:10px; font-size:13px; border-bottom:1px solid var(--border); vertical-align: top; }
+    tr:hover td { background: rgba(255,255,255,0.02); }
+    code.inline { background:#0b1327; border:1px solid var(--border); padding:2px 6px; border-radius:6px; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; }
+    footer { color: var(--muted); font-size: 12px; padding: 24px 0; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap" style="display:flex; align-items:center; gap:12px; justify-content:space-between">
+      <div>
+        <div class="title">Web NFC Dashboard</div>
+        <div class="sub">Single-file HTML • Android Chrome • HTTPS required</div>
+      </div>
+      <div class="pill dot" id="status-pill">Checking...</div>
+    </div>
+  </header>
+
+  <main class="wrap" style="padding-top:16px;">
+
+    <div class="row row-3">
+      <div class="card">
+        <div class="sub">Perangkat</div>
+        <div style="display:flex; align-items:baseline; gap:10px; margin:8px 0 4px">
+          <div class="title" id="device-name">-</div>
+        </div>
+        <div class="copy" id="device-hints">Pastikan NFC aktif</div>
+      </div>
+      <div class="card">
+        <div class="sub">Dukungan Web NFC</div>
+        <div class="title" id="support-status">Memeriksa...</div>
+        <div class="copy" id="support-detail"></div>
+      </div>
+      <div class="card">
+        <div class="sub">Terakhir Dibaca</div>
+        <div class="title" id="last-read">-</div>
+        <div class="copy mono" id="last-type">-</div>
+      </div>
+    </div>
+
+    <div class="row row-2" style="margin-top:12px;">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+          <div class="title">Scanner</div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn primary" id="btn-start">Mulai Scan NFC</button>
+            <button class="btn" id="btn-stop">Stop</button>
+          </div>
+        </div>
+        <div class="sub" id="scan-hint">Tekan "Mulai Scan NFC" lalu tempelkan tag.</div>
+        <pre id="log" class="mono" style="white-space:pre-wrap; background:#0b1327; border:1px solid var(--border); padding:12px; border-radius:12px; max-height:260px; overflow:auto">Log siap...</pre>
+        <div style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;">
+          <button class="btn" id="btn-clear-log">Bersihkan Log</button>
+          <button class="btn" id="btn-export-json">Export JSON</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="title" style="margin-bottom:8px;">Tulis Tag (NDEF)</div>
+        <div class="grid grid-2">
+          <div>
+            <label for="write-type">Jenis Record</label>
+            <select id="write-type">
+              <option value="text">Text</option>
+              <option value="url">URL</option>
+              <option value="json">JSON (mime: application/json)</option>
+              <option value="custom">Custom MIME</option>
+            </select>
+          </div>
+          <div>
+            <label for="write-lang">Bahasa (text)</label>
+            <input id="write-lang" placeholder="id" value="id" />
+          </div>
+          <div class="grid" style="grid-column:1/-1;">
+            <label for="write-value">Isi</label>
+            <textarea id="write-value" rows="3" placeholder="Tulis teks/URL/JSON"></textarea>
+          </div>
+          <div id="mime-wrap" style="display:none;">
+            <label for="write-mime">Custom MIME Type</label>
+            <input id="write-mime" placeholder="contoh: text/vcard" />
+          </div>
+        </div>
+        <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;">
+          <button class="btn good" id="btn-write">Tulis ke Tag</button>
+          <button class="btn warn" id="btn-prepare">Siapkan & Tempel Tag</button>
+        </div>
+        <div class="copy" style="margin-top:6px;">Penulisan memerlukan menempelkan tag ketika diminta. Hindari menulis di kartu pembayaran/akses yang dilindungi.</div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:12px;">
+      <div class="title" style="margin-bottom:8px;">Histori Pembacaan</div>
+      <div style="overflow:auto;">
+        <table id="table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Waktu</th>
+              <th>Tipe</th>
+              <th>Data</th>
+              <th>Tag ID</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <footer>
+      <div>Made for Chrome Android • Web NFC. Tidak mendukung iOS Safari.</div>
+      <div style="margin-top:4px;">Jika melihat pesan <code class="inline">SecurityError</code>, pastikan situs dibuka lewat HTTPS dan user gesture (klik) sudah dilakukan.</div>
+    </footer>
+  </main>
+
+  <script>
+    // --- Helpers ---
+    const $ = (q) => document.querySelector(q);
+    const logEl = $('#log');
+    const tbody = $('#tbody');
+    const scans = [];
+
+    function log(msg, type = 'info') {
+      const prefix = type === 'error' ? '⛔' : type === 'ok' ? '✅' : type === 'warn' ? '⚠️' : '•';
+      const time = new Date().toLocaleString();
+      logEl.textContent += `\n${prefix} [${time}] ${msg}`;
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+
+    function setStatus(ok, text) {
+      const pill = $('#status-pill');
+      pill.textContent = text || (ok ? 'Ready' : 'Unavailable');
+      pill.style.color = ok ? '#052a24' : '#e5e7eb';
+      pill.style.background = ok ? '#16db93' : '#2b2b2b';
+    }
+
+    function decodeRecord(record) {
+      try {
+        const td = new TextDecoder();
+        if (record.recordType === 'text') {
+          return td.decode(record.data);
+        }
+        if (record.recordType === 'url') {
+          return td.decode(record.data);
+        }
+        if (record.mediaType) {
+          // Attempt to stringify JSON
+          const raw = td.decode(record.data);
+          try { return JSON.stringify(JSON.parse(raw), null, 2); } catch (_) { return raw; }
+        }
+        // fallback
+        return `[${record.recordType}]`;
+      } catch (e) {
+        return '(unable to decode)';
+      }
+    }
+
+    function addRow(entry) {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${entry.idx}</td>
+        <td>${entry.time}</td>
+        <td>${entry.type}</td>
+        <td class="mono">${entry.data}</td>
+        <td class="mono">${entry.tagId || '-'}</td>
+      `;
+      tbody.prepend(tr);
+    }
+
+    function updateLast(entry){
+      $('#last-read').textContent = entry.data?.slice(0, 64) || '-';
+      $('#last-type').textContent = `${entry.type} • ${entry.time}`;
+    }
+
+    // --- Capability checks ---
+    (function init(){
+      const ua = navigator.userAgent || '-';
+      $('#device-name').textContent = navigator.userAgentData?.platform || navigator.platform || 'Perangkat';
+      $('#device-hints').textContent = 'NFC: ' + (('NDEFReader' in window) ? 'tersedia (Android Chrome)' : 'tidak tersedia di browser ini');
+
+      if ('NDEFReader' in window) {
+        $('#support-status').textContent = 'Supported';
+        $('#support-detail').textContent = 'Gunakan Chrome Android 89+ dan HTTPS.';
+        setStatus(true, 'Siap');
+      } else {
+        $('#support-status').textContent = 'Not supported';
+        $('#support-detail').textContent = 'Coba Chrome di Android yang mendukung NFC. iOS/Safari belum mendukung Web NFC.';
+        setStatus(false, 'Tidak didukung');
+      }
+
+      // Permissions (best-effort)
+      if (navigator.permissions && navigator.permissions.query) {
+        try {
+          navigator.permissions.query({ name: 'nfc' }).then(res => {
+            log('Permission NFC: ' + res.state);
+          }).catch(() => {});
+        } catch(_) {}
+      }
+    })();
+
+    // --- NFC Scan ---
+    let reader = null;
+    let activeScan = null;
+
+    async function startScan(){
+      if (!('NDEFReader' in window)) {
+        log('Web NFC tidak didukung di browser ini', 'error');
+        alert('Browser tidak mendukung Web NFC. Gunakan Chrome Android.');
+        return;
+      }
+      try {
+        if (!reader) reader = new NDEFReader();
+        await reader.scan();
+        setStatus(true, 'Scanning...');
+        $('#scan-hint').textContent = 'Tempelkan tag ke bagian NFC di ponsel Anda.';
+        log('Scan dimulai. Menunggu tag...', 'ok');
+
+        reader.onreadingerror = (ev) => {
+          log('Gagal membaca tag: ' + (ev.message || 'unknown'), 'warn');
+        };
+
+        reader.onreading = (event) => {
+          const { serialNumber, message } = event;
+          log('Tag terdeteksi' + (serialNumber ? ` (ID: ${serialNumber})` : ''), 'ok');
+          let combined = [];
+          for (const record of message.records) {
+            const data = decodeRecord(record);
+            combined.push({
+              type: record.recordType || record.mediaType || 'unknown',
+              data
+            });
+          }
+          const now = new Date();
+          const entry = {
+            idx: scans.length + 1,
+            time: now.toLocaleString(),
+            type: combined.map(c=>c.type).join(', '),
+            data: combined.map(c=>c.data).join('\n---\n'),
+            tagId: serialNumber || ''
+          };
+          scans.push(entry);
+          addRow(entry);
+          updateLast(entry);
+        };
+      } catch (err) {
+        log('Tidak bisa memulai scan: ' + err, 'error');
+        if (String(err).includes('NotAllowedError')) alert('Izinkan akses NFC saat diminta. Pastikan ada interaksi pengguna (klik tombol).');
+        setStatus(false, 'Gagal memulai');
+      }
+    }
+
+    async function stopScan(){
+      try {
+        // Web NFC tidak punya stop() resmi; re-init reader untuk memutus event
+        if (reader) {
+          reader.onreading = null;
+          reader.onreadingerror = null;
+        }
+        setStatus(true, 'Siap');
+        log('Scan dihentikan.');
+      } catch (e) {
+        log('Gagal stop: ' + e, 'warn');
+      }
+    }
+
+    $('#btn-start').addEventListener('click', startScan);
+    $('#btn-stop').addEventListener('click', stopScan);
+
+    // --- Write ---
+    $('#write-type').addEventListener('change', (e)=>{
+      const v = e.target.value;
+      $('#mime-wrap').style.display = (v === 'custom') ? 'block' : 'none';
+    });
+
+    async function writeNDEF(prepared=false){
+      if (!('NDEFReader' in window)) {
+        alert('Browser tidak mendukung Web NFC.');
+        return;
+      }
+      const type = $('#write-type').value;
+      const lang = $('#write-lang').value || 'en';
+      let val = $('#write-value').value || '';
+      const mime = $('#write-mime').value || '';
+
+      try {
+        const ndef = reader || new NDEFReader();
+        // Build message
+        /** @type {NDEFMessageInit} */
+        let message;
+        if (type === 'text') {
+          message = { records: [{ recordType: 'text', data: val, lang }] };
+        } else if (type === 'url') {
+          message = { records: [{ recordType: 'url', data: val }] };
+        } else if (type === 'json') {
+          try { JSON.parse(val || '{}'); } catch (e) { alert('JSON tidak valid'); return; }
+          message = { records: [{ recordType: 'mime', mediaType: 'application/json', data: val }] };
+        } else {
+          if (!mime) { alert('Isi MIME type untuk custom'); return; }
+          message = { records: [{ recordType: 'mime', mediaType: mime, data: val }] };
+        }
+
+        if (prepared) log('Mendekatkan tag untuk menulis...', 'warn');
+        await ndef.write(message);
+        log('Berhasil menulis ke tag.', 'ok');
+        alert('Sukses menulis ke tag!');
+      } catch (err) {
+        log('Gagal menulis: ' + err, 'error');
+        if (String(err).includes('NotAllowedError')) alert('Izinkan akses NFC dan tempelkan tag saat diminta.');
+      }
+    }
+
+    $('#btn-write').addEventListener('click', ()=> writeNDEF(false));
+    $('#btn-prepare').addEventListener('click', ()=> writeNDEF(true));
+
+    // --- Utilities ---
+    $('#btn-clear-log').addEventListener('click', ()=>{ logEl.textContent = 'Log siap...'; });
+    $('#btn-export-json').addEventListener('click', ()=>{
+      const blob = new Blob([JSON.stringify(scans, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'nfc-scans.json';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(()=>URL.revokeObjectURL(url), 5000);
+    });
+  </script>
+</body>
+</html>
