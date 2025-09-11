@@ -1,375 +1,350 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="id">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Mobile Web NFC Dashboard</title>
-  <meta name="theme-color" content="#0f172a" />
-  <style>
-    :root {
-      --bg: #0b1220;
-      --panel: #0f172a;
-      --panel-2: #111827;
-      --text: #e5e7eb;
-      --muted: #9ca3af;
-      --accent: #22d3ee;
-      --good: #22c55e;
-      --warn: #f59e0b;
-      --bad: #ef4444;
-      --border: #1f2937;
-    }
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji"; }
-    header {
-      position: sticky; top: 0; z-index: 10;
-      background: linear-gradient(180deg, rgba(15,23,42,.95) 0%, rgba(15,23,42,.85) 100%);
-      backdrop-filter: blur(8px);
-      border-bottom: 1px solid var(--border);
-    }
-    .wrap { max-width: 960px; margin: 0 auto; padding: 16px; }
-    .row { display: grid; gap: 12px; }
-    @media (min-width: 640px){ .row-2 { grid-template-columns: repeat(2, 1fr);} }
-    @media (min-width: 960px){ .row-3 { grid-template-columns: repeat(3, 1fr);} }
-    .card { background: linear-gradient(180deg, var(--panel), var(--panel-2)); border:1px solid var(--border); border-radius:16px; padding:14px; box-shadow: 0 10px 30px rgba(0,0,0,0.25); }
-    .title { font-size: 20px; font-weight: 700; letter-spacing:.2px; }
-    .sub { color: var(--muted); font-size: 13px; }
-    .pill { display:inline-flex; align-items:center; gap:8px; border-radius:999px; padding:6px 10px; border:1px solid var(--border); background:#0b1327; font-size:12px; color:var(--muted) }
-    .pill.dot::before { content:""; width:8px; height:8px; border-radius:50%; background:var(--muted); display:inline-block }
-    .btn { appearance: none; border:1px solid var(--border); background:#0b1327; color:var(--text); padding:12px 14px; border-radius:12px; font-weight:600; cursor:pointer; transition: transform .04s ease, background .2s ease; }
-    .btn:active { transform: translateY(1px); }
-    .btn.primary { background: linear-gradient(90deg, #06b6d4, #22d3ee); color:#041016; border:none; }
-    .btn.good { background:#072414; border:1px solid #0a3c1f; }
-    .btn.warn { background:#2a1f06; border:1px solid #4a3507; }
-    .btn.bad  { background:#2a0a0a; border:1px solid #4a0f0f; }
-    .copy { font-size:12px; color:var(--muted); }
-    .grid { display:grid; grid-template-columns: 1fr; gap:10px }
-    @media (min-width: 640px){ .grid-2 { grid-template-columns: 1fr 1fr; } }
-    textarea, input, select { width:100%; padding:12px; border-radius:12px; background:#0b1327; border:1px solid var(--border); color:var(--text); outline:none; }
-    label { font-size:13px; color:var(--muted); margin-bottom:6px; display:block }
-    table { width:100%; border-collapse: collapse; }
-    th, td { text-align:left; padding:10px; font-size:13px; border-bottom:1px solid var(--border); vertical-align: top; }
-    tr:hover td { background: rgba(255,255,255,0.02); }
-    code.inline { background:#0b1327; border:1px solid var(--border); padding:2px 6px; border-radius:6px; }
-    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; }
-    footer { color: var(--muted); font-size: 12px; padding: 24px 0; }
-  </style>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Admin Dashboard - Access Requests</title>
+  <!-- Tailwind via CDN for quick styling -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
-<body>
-  <header>
-    <div class="wrap" style="display:flex; align-items:center; gap:12px; justify-content:space-between">
+<body class="bg-gray-100 text-gray-800">
+  <div class="min-h-screen p-6">
+    <header class="mb-6">
+      <h1 class="text-2xl font-semibold">Dashboard Akses & Exit - Multi Property</h1>
+      <p class="text-sm text-gray-600">Prototype dashboard: request user akses, exit form, approval flow, multi property review, dan laporan.</p>
+    </header>
+
+    <main class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <!-- Left Column: Forms -->
+      <section class="lg:col-span-1 space-y-6">
+        <!-- Request Access Form -->
+        <div class="bg-white rounded-2xl p-4 shadow">
+          <h2 class="font-semibold mb-2">Form Request Akses</h2>
+          <form id="requestForm" class="space-y-2">
+            <label class="block text-sm">Nama
+              <input required name="name" class="w-full mt-1 p-2 border rounded" placeholder="Nama user" />
+            </label>
+            <label class="block text-sm">Email
+              <input required name="email" type="email" class="w-full mt-1 p-2 border rounded" placeholder="email@domain.com" />
+            </label>
+            <label class="block text-sm">Property
+              <select name="property" class="w-full mt-1 p-2 border rounded">
+                <option value="Property A">Property A</option>
+                <option value="Property B">Property B</option>
+                <option value="Property C">Property C</option>
+              </select>
+            </label>
+            <label class="block text-sm">Aplikasi yang diminta
+              <input name="app" placeholder="Contoh: Simphony" class="w-full mt-1 p-2 border rounded" />
+            </label>
+            <div class="flex gap-2">
+              <button type="submit" class="py-2 px-3 bg-blue-600 text-white rounded">Kirim Request</button>
+              <button type="button" id="fillDemoReq" class="py-2 px-3 border rounded">Isi demo</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Exit Form -->
+        <div class="bg-white rounded-2xl p-4 shadow">
+          <h2 class="font-semibold mb-2">Form Exit Akses (Keluar)</h2>
+          <form id="exitForm" class="space-y-2">
+            <label class="block text-sm">Nama
+              <input required name="name" class="w-full mt-1 p-2 border rounded" placeholder="Nama user" />
+            </label>
+            <label class="block text-sm">Email
+              <input required name="email" type="email" class="w-full mt-1 p-2 border rounded" placeholder="email@domain.com" />
+            </label>
+            <label class="block text-sm">Alasan
+              <input name="reason" placeholder="Contoh: Resign" class="w-full mt-1 p-2 border rounded" />
+            </label>
+            <div class="flex gap-2">
+              <button type="submit" class="py-2 px-3 bg-red-600 text-white rounded">Kirim Exit</button>
+              <button type="button" id="fillDemoExit" class="py-2 px-3 border rounded">Isi demo</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Pending Approvals -->
+        <div class="bg-white rounded-2xl p-4 shadow">
+          <h2 class="font-semibold mb-2">Pending Approvals</h2>
+          <div id="pendingList" class="space-y-2 max-h-72 overflow-auto"></div>
+        </div>
+      </section>
+
+      <!-- Middle Column: Multi-property Review -->
+      <section class="lg:col-span-1 bg-white rounded-2xl p-4 shadow">
+        <h2 class="font-semibold mb-3">Multi Property Review</h2>
+        <div class="flex gap-2 mb-3">
+          <select id="propertyFilter" class="p-2 border rounded">
+            <option value="all">Semua Property</option>
+            <option>Property A</option>
+            <option>Property B</option>
+            <option>Property C</option>
+          </select>
+          <input id="searchUser" placeholder="Cari nama atau email" class="p-2 border rounded flex-1" />
+        </div>
+        <div class="overflow-auto max-h-96">
+          <table class="min-w-full text-sm">
+            <thead class="text-left text-gray-600">
+              <tr>
+                <th class="py-2">Nama</th>
+                <th class="py-2">Email</th>
+                <th class="py-2">Property</th>
+                <th class="py-2">Akses</th>
+                <th class="py-2">Status</th>
+              </tr>
+            </thead>
+            <tbody id="userTableBody" class="align-top"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Right Column: Reports & Charts -->
+      <section class="lg:col-span-1 space-y-6">
+        <div class="bg-white rounded-2xl p-4 shadow">
+          <h2 class="font-semibold mb-3">Dashboard Report (Hari ini)</h2>
+          <div class="grid grid-cols-2 gap-3">
+            <div class="p-3 bg-gray-50 rounded">
+              <div class="text-xs text-gray-500">Request Approval</div>
+              <div id="kpiRequests" class="text-2xl font-bold">0</div>
+            </div>
+            <div class="p-3 bg-gray-50 rounded">
+              <div class="text-xs text-gray-500">Exit Form Approval</div>
+              <div id="kpiExits" class="text-2xl font-bold">0</div>
+            </div>
+            <div class="p-3 bg-gray-50 rounded">
+              <div class="text-xs text-gray-500">Aplikasi Tersedia</div>
+              <div id="kpiApps" class="text-2xl font-bold">0</div>
+            </div>
+            <div class="p-3 bg-gray-50 rounded">
+              <div class="text-xs text-gray-500">Jumlah User Saat Ini</div>
+              <div id="kpiUsers" class="text-2xl font-bold">0</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 shadow">
+          <h2 class="font-semibold mb-3">Grafik - Activity Hari Ini</h2>
+          <canvas id="activityChart" height="160"></canvas>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 shadow">
+          <h2 class="font-semibold mb-3">Aplikasi Tersedia</h2>
+          <ul id="appsList" class="list-disc pl-5 text-sm text-gray-700"></ul>
+        </div>
+      </section>
+    </main>
+
+    <footer class="mt-6 text-sm text-gray-500">Prototype dibuat untuk demo. Anda dapat menambahkan backend untuk menyimpan data.</footer>
+  </div>
+
+  <!-- Modals (simple) -->
+  <div id="modal" class="fixed inset-0 bg-black/40 hidden items-center justify-center">
+    <div class="bg-white rounded p-4 w-11/12 max-w-md">
+      <h3 id="modalTitle" class="font-semibold"></h3>
+      <p id="modalBody" class="text-sm text-gray-700 mt-2"></p>
+      <div class="mt-4 flex justify-end gap-2">
+        <button id="modalCancel" class="py-1 px-3 border rounded">Batal</button>
+        <button id="modalConfirm" class="py-1 px-3 bg-green-600 text-white rounded">Setujui</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+// Simple in-memory demo store (replace with API calls)
+const store = {
+  users: [
+    {id:1,name:'Andi',email:'andi@company.com',property:'Property A',app:'Simphony',status:'Active'},
+    {id:2,name:'Budi',email:'budi@company.com',property:'Property B',app:'POS',status:'Active'},
+  ],
+  pending: [], // {type:'request'|'exit', data: {...}, id, created}
+  apps: ['Simphony','POS','ERP','HRIS']
+};
+
+// Utilities
+const el = id => document.getElementById(id);
+let nextPendingId = 1;
+
+function renderKPIs(){
+  const today = new Date().toLocaleDateString();
+  const requestsToday = store.pending.filter(p=>p.type==='request' && new Date(p.created).toLocaleDateString()===today).length;
+  const exitsToday = store.pending.filter(p=>p.type==='exit' && new Date(p.created).toLocaleDateString()===today).length;
+  el('kpiRequests').innerText = requestsToday;
+  el('kpiExits').innerText = exitsToday;
+  el('kpiApps').innerText = store.apps.length;
+  el('kpiUsers').innerText = store.users.length;
+}
+
+function renderPending(){
+  const container = el('pendingList');
+  container.innerHTML = '';
+  if(store.pending.length===0){ container.innerHTML = '<div class="text-sm text-gray-500">Tidak ada pending approval.</div>'; return; }
+  store.pending.slice().reverse().forEach(p=>{
+    const div = document.createElement('div');
+    div.className = 'p-2 border rounded flex justify-between items-start';
+    div.innerHTML = `
       <div>
-        <div class="title">Web NFC Dashboard</div>
-        <div class="sub">Single-file HTML • Android Chrome • HTTPS required</div>
+        <div class="text-sm font-medium">${p.data.name} <span class="text-xs text-gray-500">(${p.type})</span></div>
+        <div class="text-xs text-gray-500">${p.data.email} • ${p.data.property || ''}</div>
+        <div class="text-xs mt-1">${p.data.app || p.data.reason || ''}</div>
       </div>
-      <div class="pill dot" id="status-pill">Checking...</div>
-    </div>
-  </header>
-
-  <main class="wrap" style="padding-top:16px;">
-
-    <div class="row row-3">
-      <div class="card">
-        <div class="sub">Perangkat</div>
-        <div style="display:flex; align-items:baseline; gap:10px; margin:8px 0 4px">
-          <div class="title" id="device-name">-</div>
-        </div>
-        <div class="copy" id="device-hints">Pastikan NFC aktif</div>
+      <div class="flex flex-col gap-2">
+        <button class="approveBtn py-1 px-2 bg-green-600 text-white rounded" data-id="${p.id}">Approve</button>
+        <button class="rejectBtn py-1 px-2 border rounded" data-id="${p.id}">Reject</button>
       </div>
-      <div class="card">
-        <div class="sub">Dukungan Web NFC</div>
-        <div class="title" id="support-status">Memeriksa...</div>
-        <div class="copy" id="support-detail"></div>
-      </div>
-      <div class="card">
-        <div class="sub">Terakhir Dibaca</div>
-        <div class="title" id="last-read">-</div>
-        <div class="copy mono" id="last-type">-</div>
-      </div>
-    </div>
+    `;
+    container.appendChild(div);
+  });
+}
 
-    <div class="row row-2" style="margin-top:12px;">
-      <div class="card">
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
-          <div class="title">Scanner</div>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button class="btn primary" id="btn-start">Mulai Scan NFC</button>
-            <button class="btn" id="btn-stop">Stop</button>
-          </div>
-        </div>
-        <div class="sub" id="scan-hint">Tekan "Mulai Scan NFC" lalu tempelkan tag.</div>
-        <pre id="log" class="mono" style="white-space:pre-wrap; background:#0b1327; border:1px solid var(--border); padding:12px; border-radius:12px; max-height:260px; overflow:auto">Log siap...</pre>
-        <div style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;">
-          <button class="btn" id="btn-clear-log">Bersihkan Log</button>
-          <button class="btn" id="btn-export-json">Export JSON</button>
-        </div>
-      </div>
+function renderUserTable(filter = {property:'all',q:''}){
+  const tbody = el('userTableBody'); tbody.innerHTML = '';
+  const rows = store.users.filter(u=>{
+    if(filter.property !== 'all' && u.property !== filter.property) return false;
+    if(filter.q){ const q=filter.q.toLowerCase(); return u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q); }
+    return true;
+  });
+  rows.forEach(u=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td class="py-2">${u.name}</td>
+      <td class="py-2">${u.email}</td>
+      <td class="py-2">${u.property}</td>
+      <td class="py-2">${u.app}</td>
+      <td class="py-2">${u.status}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
 
-      <div class="card">
-        <div class="title" style="margin-bottom:8px;">Tulis Tag (NDEF)</div>
-        <div class="grid grid-2">
-          <div>
-            <label for="write-type">Jenis Record</label>
-            <select id="write-type">
-              <option value="text">Text</option>
-              <option value="url">URL</option>
-              <option value="json">JSON (mime: application/json)</option>
-              <option value="custom">Custom MIME</option>
-            </select>
-          </div>
-          <div>
-            <label for="write-lang">Bahasa (text)</label>
-            <input id="write-lang" placeholder="id" value="id" />
-          </div>
-          <div class="grid" style="grid-column:1/-1;">
-            <label for="write-value">Isi</label>
-            <textarea id="write-value" rows="3" placeholder="Tulis teks/URL/JSON"></textarea>
-          </div>
-          <div id="mime-wrap" style="display:none;">
-            <label for="write-mime">Custom MIME Type</label>
-            <input id="write-mime" placeholder="contoh: text/vcard" />
-          </div>
-        </div>
-        <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;">
-          <button class="btn good" id="btn-write">Tulis ke Tag</button>
-          <button class="btn warn" id="btn-prepare">Siapkan & Tempel Tag</button>
-        </div>
-        <div class="copy" style="margin-top:6px;">Penulisan memerlukan menempelkan tag ketika diminta. Hindari menulis di kartu pembayaran/akses yang dilindungi.</div>
-      </div>
-    </div>
+function renderApps(){
+  el('appsList').innerHTML = store.apps.map(a=>`<li>${a}</li>`).join('');
+}
 
-    <div class="card" style="margin-top:12px;">
-      <div class="title" style="margin-bottom:8px;">Histori Pembacaan</div>
-      <div style="overflow:auto;">
-        <table id="table">
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>Waktu</th>
-              <th>Tipe</th>
-              <th>Data</th>
-              <th>Tag ID</th>
-            </tr>
-          </thead>
-          <tbody id="tbody"></tbody>
-        </table>
-      </div>
-    </div>
+// Chart
+let chart;
+function renderChart(){
+  const ctx = document.getElementById('activityChart');
+  const labels = ['00','04','08','12','16','20','23'];
+  // simple aggregation by hour
+  const reqCounts = labels.map(l=>0);
+  const exitCounts = labels.map(l=>0);
+  const today = new Date().toLocaleDateString();
+  store.pending.forEach(p=>{
+    if(new Date(p.created).toLocaleDateString()!==today) return;
+    const h = new Date(p.created).getHours();
+    // find nearest label index
+    const idx = labels.findIndex(L=>Math.abs(parseInt(L)-h) < 4) ;
+    const i = idx===-1? labels.length-1: idx;
+    if(p.type==='request') reqCounts[i]++;
+    else exitCounts[i]++;
+  });
 
-    <footer>
-      <div>Made for Chrome Android • Web NFC. Tidak mendukung iOS Safari.</div>
-      <div style="margin-top:4px;">Jika melihat pesan <code class="inline">SecurityError</code>, pastikan situs dibuka lewat HTTPS dan user gesture (klik) sudah dilakukan.</div>
-    </footer>
-  </main>
-
-  <script>
-    // --- Helpers ---
-    const $ = (q) => document.querySelector(q);
-    const logEl = $('#log');
-    const tbody = $('#tbody');
-    const scans = [];
-
-    function log(msg, type = 'info') {
-      const prefix = type === 'error' ? '⛔' : type === 'ok' ? '✅' : type === 'warn' ? '⚠️' : '•';
-      const time = new Date().toLocaleString();
-      logEl.textContent += `\n${prefix} [${time}] ${msg}`;
-      logEl.scrollTop = logEl.scrollHeight;
+  if(chart) chart.destroy();
+  chart = new Chart(ctx, {
+    type:'bar',
+    data:{
+      labels: labels,
+      datasets:[
+        {label:'Requests', data:reqCounts},
+        {label:'Exits', data:exitCounts}
+      ]
+    },
+    options:{
+      responsive:true,
+      maintainAspectRatio:false,
+      scales:{ y: { beginAtZero:true }}
     }
+  });
+}
 
-    function setStatus(ok, text) {
-      const pill = $('#status-pill');
-      pill.textContent = text || (ok ? 'Ready' : 'Unavailable');
-      pill.style.color = ok ? '#052a24' : '#e5e7eb';
-      pill.style.background = ok ? '#16db93' : '#2b2b2b';
-    }
+// Form handlers
+el('requestForm').addEventListener('submit', e=>{
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  const data = {name:fd.get('name'), email:fd.get('email'), property:fd.get('property'), app:fd.get('app')};
+  const pending = {id: nextPendingId++, type:'request', data, created: new Date().toISOString()};
+  store.pending.push(pending);
+  renderAll();
+  e.target.reset();
+});
 
-    function decodeRecord(record) {
-      try {
-        const td = new TextDecoder();
-        if (record.recordType === 'text') {
-          return td.decode(record.data);
-        }
-        if (record.recordType === 'url') {
-          return td.decode(record.data);
-        }
-        if (record.mediaType) {
-          // Attempt to stringify JSON
-          const raw = td.decode(record.data);
-          try { return JSON.stringify(JSON.parse(raw), null, 2); } catch (_) { return raw; }
-        }
-        // fallback
-        return `[${record.recordType}]`;
-      } catch (e) {
-        return '(unable to decode)';
-      }
-    }
+el('exitForm').addEventListener('submit', e=>{
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  const data = {name:fd.get('name'), email:fd.get('email'), reason:fd.get('reason')};
+  const pending = {id: nextPendingId++, type:'exit', data, created: new Date().toISOString()};
+  store.pending.push(pending);
+  renderAll();
+  e.target.reset();
+});
 
-    function addRow(entry) {
-      const tr = document.createElement('tr');
-      tr.innerHTML = `
-        <td>${entry.idx}</td>
-        <td>${entry.time}</td>
-        <td>${entry.type}</td>
-        <td class="mono">${entry.data}</td>
-        <td class="mono">${entry.tagId || '-'}</td>
-      `;
-      tbody.prepend(tr);
-    }
+el('fillDemoReq').addEventListener('click', ()=>{
+  el('requestForm').name.value='Citra';
+  el('requestForm').email.value='citra@company.com';
+  el('requestForm').app.value='ERP';
+});
+el('fillDemoExit').addEventListener('click', ()=>{
+  el('exitForm').name.value='Dewi';
+  el('exitForm').email.value='dewi@company.com';
+  el('exitForm').reason.value='Resign';
+});
 
-    function updateLast(entry){
-      $('#last-read').textContent = entry.data?.slice(0, 64) || '-';
-      $('#last-type').textContent = `${entry.type} • ${entry.time}`;
-    }
+// Approve/Reject flow (simple modal)
+let currentPendingToAct = null;
+function openModal(title, body, onConfirm){
+  el('modalTitle').innerText = title;
+  el('modalBody').innerText = body;
+  el('modal').classList.remove('hidden');
+  el('modal').classList.add('flex');
+  const confirm = el('modalConfirm');
+  function done(){ el('modal').classList.add('hidden'); el('modal').classList.remove('flex'); confirm.replaceWith(confirm.cloneNode(true)); }
+  confirm.onclick = ()=>{ onConfirm(); done(); };
+  el('modalCancel').onclick = ()=>{ done(); };
+}
 
-    // --- Capability checks ---
-    (function init(){
-      const ua = navigator.userAgent || '-';
-      $('#device-name').textContent = navigator.userAgentData?.platform || navigator.platform || 'Perangkat';
-      $('#device-hints').textContent = 'NFC: ' + (('NDEFReader' in window) ? 'tersedia (Android Chrome)' : 'tidak tersedia di browser ini');
-
-      if ('NDEFReader' in window) {
-        $('#support-status').textContent = 'Supported';
-        $('#support-detail').textContent = 'Gunakan Chrome Android 89+ dan HTTPS.';
-        setStatus(true, 'Siap');
+document.addEventListener('click', (e)=>{
+  if(e.target.matches('.approveBtn')){
+    const id = Number(e.target.dataset.id);
+    const p = store.pending.find(x=>x.id===id); if(!p) return;
+    openModal('Approve Request', `Setujui ${p.data.name} (${p.type})?`, ()=>{
+      // perform approval: if request -> add user; if exit -> remove user
+      if(p.type==='request'){
+        const idu = store.users.length ? Math.max(...store.users.map(u=>u.id))+1 : 1;
+        store.users.push({id:idu, name:p.data.name, email:p.data.email, property:p.data.property, app:p.data.app, status:'Active'});
       } else {
-        $('#support-status').textContent = 'Not supported';
-        $('#support-detail').textContent = 'Coba Chrome di Android yang mendukung NFC. iOS/Safari belum mendukung Web NFC.';
-        setStatus(false, 'Tidak didukung');
+        // remove user by email if exists
+        const idx = store.users.findIndex(u=>u.email===p.data.email);
+        if(idx!==-1) store.users.splice(idx,1);
       }
-
-      // Permissions (best-effort)
-      if (navigator.permissions && navigator.permissions.query) {
-        try {
-          navigator.permissions.query({ name: 'nfc' }).then(res => {
-            log('Permission NFC: ' + res.state);
-          }).catch(() => {});
-        } catch(_) {}
-      }
-    })();
-
-    // --- NFC Scan ---
-    let reader = null;
-    let activeScan = null;
-
-    async function startScan(){
-      if (!('NDEFReader' in window)) {
-        log('Web NFC tidak didukung di browser ini', 'error');
-        alert('Browser tidak mendukung Web NFC. Gunakan Chrome Android.');
-        return;
-      }
-      try {
-        if (!reader) reader = new NDEFReader();
-        await reader.scan();
-        setStatus(true, 'Scanning...');
-        $('#scan-hint').textContent = 'Tempelkan tag ke bagian NFC di ponsel Anda.';
-        log('Scan dimulai. Menunggu tag...', 'ok');
-
-        reader.onreadingerror = (ev) => {
-          log('Gagal membaca tag: ' + (ev.message || 'unknown'), 'warn');
-        };
-
-        reader.onreading = (event) => {
-          const { serialNumber, message } = event;
-          log('Tag terdeteksi' + (serialNumber ? ` (ID: ${serialNumber})` : ''), 'ok');
-          let combined = [];
-          for (const record of message.records) {
-            const data = decodeRecord(record);
-            combined.push({
-              type: record.recordType || record.mediaType || 'unknown',
-              data
-            });
-          }
-          const now = new Date();
-          const entry = {
-            idx: scans.length + 1,
-            time: now.toLocaleString(),
-            type: combined.map(c=>c.type).join(', '),
-            data: combined.map(c=>c.data).join('\n---\n'),
-            tagId: serialNumber || ''
-          };
-          scans.push(entry);
-          addRow(entry);
-          updateLast(entry);
-        };
-      } catch (err) {
-        log('Tidak bisa memulai scan: ' + err, 'error');
-        if (String(err).includes('NotAllowedError')) alert('Izinkan akses NFC saat diminta. Pastikan ada interaksi pengguna (klik tombol).');
-        setStatus(false, 'Gagal memulai');
-      }
-    }
-
-    async function stopScan(){
-      try {
-        // Web NFC tidak punya stop() resmi; re-init reader untuk memutus event
-        if (reader) {
-          reader.onreading = null;
-          reader.onreadingerror = null;
-        }
-        setStatus(true, 'Siap');
-        log('Scan dihentikan.');
-      } catch (e) {
-        log('Gagal stop: ' + e, 'warn');
-      }
-    }
-
-    $('#btn-start').addEventListener('click', startScan);
-    $('#btn-stop').addEventListener('click', stopScan);
-
-    // --- Write ---
-    $('#write-type').addEventListener('change', (e)=>{
-      const v = e.target.value;
-      $('#mime-wrap').style.display = (v === 'custom') ? 'block' : 'none';
+      // remove pending
+      const ix = store.pending.findIndex(x=>x.id===id);
+      if(ix!==-1) store.pending.splice(ix,1);
+      renderAll();
     });
-
-    async function writeNDEF(prepared=false){
-      if (!('NDEFReader' in window)) {
-        alert('Browser tidak mendukung Web NFC.');
-        return;
-      }
-      const type = $('#write-type').value;
-      const lang = $('#write-lang').value || 'en';
-      let val = $('#write-value').value || '';
-      const mime = $('#write-mime').value || '';
-
-      try {
-        const ndef = reader || new NDEFReader();
-        // Build message
-        /** @type {NDEFMessageInit} */
-        let message;
-        if (type === 'text') {
-          message = { records: [{ recordType: 'text', data: val, lang }] };
-        } else if (type === 'url') {
-          message = { records: [{ recordType: 'url', data: val }] };
-        } else if (type === 'json') {
-          try { JSON.parse(val || '{}'); } catch (e) { alert('JSON tidak valid'); return; }
-          message = { records: [{ recordType: 'mime', mediaType: 'application/json', data: val }] };
-        } else {
-          if (!mime) { alert('Isi MIME type untuk custom'); return; }
-          message = { records: [{ recordType: 'mime', mediaType: mime, data: val }] };
-        }
-
-        if (prepared) log('Mendekatkan tag untuk menulis...', 'warn');
-        await ndef.write(message);
-        log('Berhasil menulis ke tag.', 'ok');
-        alert('Sukses menulis ke tag!');
-      } catch (err) {
-        log('Gagal menulis: ' + err, 'error');
-        if (String(err).includes('NotAllowedError')) alert('Izinkan akses NFC dan tempelkan tag saat diminta.');
-      }
-    }
-
-    $('#btn-write').addEventListener('click', ()=> writeNDEF(false));
-    $('#btn-prepare').addEventListener('click', ()=> writeNDEF(true));
-
-    // --- Utilities ---
-    $('#btn-clear-log').addEventListener('click', ()=>{ logEl.textContent = 'Log siap...'; });
-    $('#btn-export-json').addEventListener('click', ()=>{
-      const blob = new Blob([JSON.stringify(scans, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url; a.download = 'nfc-scans.json';
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(()=>URL.revokeObjectURL(url), 5000);
+  }
+  if(e.target.matches('.rejectBtn')){
+    const id = Number(e.target.dataset.id);
+    const p = store.pending.find(x=>x.id===id); if(!p) return;
+    openModal('Reject Request', `Tolak ${p.data.name} (${p.type})?`, ()=>{
+      const ix = store.pending.findIndex(x=>x.id===id);
+      if(ix!==-1) store.pending.splice(ix,1);
+      renderAll();
     });
-  </script>
+  }
+});
+
+// Filters
+el('propertyFilter').addEventListener('change', ()=> renderUserTable({property:el('propertyFilter').value,q:el('searchUser').value}));
+el('searchUser').addEventListener('input', ()=> renderUserTable({property:el('propertyFilter').value,q:el('searchUser').value}));
+
+function renderAll(){ renderKPIs(); renderPending(); renderUserTable({property:el('propertyFilter').value,q:el('searchUser').value}); renderApps(); renderChart(); }
+
+// initial render
+renderAll();
+
+</script>
 </body>
 </html>
